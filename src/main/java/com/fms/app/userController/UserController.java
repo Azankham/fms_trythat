@@ -91,7 +91,8 @@ public class UserController {
 			List<UserDTO> usetOutPut = userDatas.stream().map(element -> this.mapper.map(element, UserDTO.class))
 					.collect(Collectors.toList());
 			return new ResponseEntity<>(usetOutPut, HttpStatus.OK);
-		
+
+
 		}catch (Exception e) {
 			String exceptionCause = CommonUtil.getExceptionCause(e);
 			String stacktrace = CommonUtil.getStakeTrace(e);
