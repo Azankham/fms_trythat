@@ -54,7 +54,7 @@ public class SlaResponseParametersServices {
 		boolean isAutoApprove = data.getAutoApproval().equals("Yes");
 		if(isAutoissue || isAutoApprove) {
 			List<SlaRequestSteps>stepsList =  this.slaRequestStepsService.getAllBySlaResponseParamId(data.getSlaResponseParametersId());
-			if(stepsList.size() > 0 && stepsList != null) {
+			if(stepsList != null && !stepsList.isEmpty()) {
 				for (SlaRequestSteps record : stepsList) {
 					boolean IsRequested = record.getWrStatus().equals("Requested");
 					boolean IsApproved = record.getWrStatus().equals("Approved");

@@ -299,7 +299,7 @@ public class WrController {
 			String exceptionCause = CommonUtil.getExceptionCause(e);
 			String stacktrace = CommonUtil.getStakeTrace(e);
 			logger.error("Exception in WrController.getEscalatedRespondAndCompleteDateTime: "+stacktrace,e);
-			return new ResponseEntity<>(new ResponseUtil<>(exceptionCause, HttpStatus.CONFLICT.value()), HttpStatus.OK);
+			return new ResponseEntity<>(new ResponseUtil<>(exceptionCause, HttpStatus.CONFLICT.value()), HttpStatus.CONFLICT);
 		}
 	}
 	@RequestMapping(value = "/wr/getRequestCountByEqId", method = RequestMethod.POST, produces = "application/json")

@@ -156,7 +156,7 @@ public class WrServices {
 		String dateRequestedTo = filterData.getDateRequestedTo();
 
 		String dateRequestedRestriction = dateRequestedFrom != null && dateRequestedTo != null
-				? " and date_to_perform BETWEEN '" + dateRequestedFrom + "' AND '" + dateRequestedTo + "' "
+				? " and date_requested BETWEEN '" + dateRequestedFrom + "' AND '" + dateRequestedTo + "' "
 				: " and 1=1 ";
 		String showRequestTypeRestriction = getShowRequestTypeRestriction(filterData.getShowRequestType());
 		String userBasedChecks = this.createQueryToGetUserBasedChecks(isStatusCount);
@@ -304,7 +304,7 @@ public class WrServices {
 		String query = "select case when (requested_by = " + loggedInEm + ") " + "or (requested_for = " + loggedInEm
 				+ " ) then '1' else '0' end as is_requestor, " // to check isRequestor
 				+ "case when exists (select * from request_steps_log " + "where step_type = 'Approval' "
-				+ "and step_status = 'Pending'" + "and user_id = " + loggedInUser + " "
+				+ "and step_status = 'Pending' " + "and user_id = " + loggedInUser + " "
 				+ "and request_steps_log.request_id = wr.wr_id) then '1' else '0' end as is_approver,"// to check
 																										// isApprover
 
@@ -324,15 +324,15 @@ public class WrServices {
 		if(isStatusCount) {
 			query += ",wr_id,status";
 		}else {
-			query += ",*";
+			query += ",wr.*";
 		}
 		query += " from wr where (requested_by =  " + loggedInEm + " or requested_for = " + loggedInEm // add logged in user restriction.
-				+ "or exists (select * from request_steps_log " + "where step_type = 'Approval'"
-				+ "and step_status = 'Pending'" + " and user_id = " + loggedInUser
+				+ " or exists (select * from request_steps_log " + "where step_type = 'Approval' "
+				+ "and step_status = 'Pending' " + "and user_id = " + loggedInUser + " "
 				+ "and request_steps_log.request_id = wr.wr_id)" // add isApprover restriction.
-				+ "or exists(select * from request_technician " + "where request_technician.request_id=wr.wr_id "
+				+ " or exists(select * from request_technician " + "where request_technician.request_id=wr.wr_id "
 				+ "and wr.status not in ('Requested','Approved','Rejected')"
-				+ "and technician_id = (select technician_id from fm_users " + "where user_id = " + loggedInUser
+				+ " and technician_id = (select technician_id from fm_users " + "where user_id = " + loggedInUser
 				+ ")) " // add isTechnician restriction.
 				+ " or (exists(select fm_users.user_id from fm_users inner join  user_security_group on fm_users.user_id  = user_security_group.user_id "
 				+ "where fm_users.user_id = " + loggedInUser
@@ -596,13 +596,12 @@ public class WrServices {
 	}
 
 	public List<WrDto> convertToDtoWithProblemTypeString(List<Wr> wrData) {
-		String problemTypeString = "";
 		List<WrDto> wrDtoData = new ArrayList<WrDto>();
 		for (Wr record : wrData) {
-			int problemTypeId = record.getProbTypeId();
-
-//		Get Problem Type String
-			problemTypeString = this.problemTypeServices.getProblemTypeString(problemTypeId);
+			Integer problemTypeId = record.getProbTypeId();
+			String problemTypeString = problemTypeId != null && problemTypeId > 0
+					? this.problemTypeServices.getProblemTypeString(problemTypeId)
+					: "";
 
 			WrDto wrDto = this.setLocationDetails(record);
 			wrDto.setProblemTypeString(problemTypeString);			

@@ -87,7 +87,7 @@ public class RequestStepsLogService {
 		
 		// get list of SLA steps
 		List<SlaRequestSteps> slaStepsList = this.slaRequestStepsServices.getAllBySlaResponseParamIdAndWrStatus(selectedSlaResponseId,wr.getStatus());
-		if (!slaStepsList.isEmpty() && slaStepsList != null) {
+		if (slaStepsList != null && !slaStepsList.isEmpty()) {
 			slaStepsList.forEach(record -> {
 				
 				//check step type. if not notification then log step
@@ -192,7 +192,7 @@ public class RequestStepsLogService {
 			this.saveRecordsByEm(dataRecord, eachRecord);
 		} else if (eachRecord.getTeamId() > 0) {
 			List<WorkTeams> teamMembers = this.getTeamsByTeamId(eachRecord.getTeamId());
-			if (!teamMembers.isEmpty() && teamMembers != null) {
+			if (teamMembers != null && !teamMembers.isEmpty()) {
 				dataRecord.setTeamId(eachRecord.getTeamId());
 				this.saveRecordsByTeam(teamMembers, wr, eachRecord, dataRecord);
 			}

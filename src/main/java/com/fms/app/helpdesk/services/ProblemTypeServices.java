@@ -56,7 +56,7 @@ public class ProblemTypeServices {
 	}
 
 	public ProblemType getByProblemType(int problemType) {
-		if (problemType >0) {
+		if (problemType > 0) {
 			ProblemType problemTypeData = problemTypeRepository.findByProblemTypeId(problemType);
 			return problemTypeData;
 		} else {
@@ -90,18 +90,23 @@ public class ProblemTypeServices {
 	}
 
 	public String getStringByParentData(List<ProblemType> data) {
-		String problemTypeString = "";
-		if(data != null) {
-			for (ProblemType each : data) {
-				problemTypeString = problemTypeString + each.getProbType() + " | ";
-			}
-			problemTypeString = problemTypeString.substring(0, problemTypeString.length() - 3);
-			return problemTypeString;
-		}else {
-			return problemTypeString;
+
+		if (data == null || data.isEmpty()) {
+			return "";
 		}
+
+		String problemTypeString = "";
+
+		for (ProblemType each : data) {
+			problemTypeString += each.getProbType() + " | ";
+		}
+
+		problemTypeString = problemTypeString.substring(
+				0, problemTypeString.length() - 3);
+
+		return problemTypeString;
 	}
-	
+
 	public ProblemType getPreventiveManitenanceProbType() {
 		String probType = CommonConstant.PREVENTIVE_MAINTENANCE;
 		return this.problemTypeRepository.findByProbType(probType);
