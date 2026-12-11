@@ -122,7 +122,7 @@ jobs:
             "sonar.java.libraries=$HOME/.gradle/caches/modules-2/files-2.1/**/*.jar" \
             "sonar.java.test.libraries=$HOME/.gradle/caches/modules-2/files-2.1/**/*.jar" \
             "sonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml" \
-            "sonar.qualitygate.wait=${SONAR_QUALITY_GATE_WAIT:-false}" \
+            "sonar.qualitygate.wait=${SONAR_QUALITY_GATE_WAIT:-true}" \
             > "$RUNNER_TEMP/fms-sonar.properties"
 
       - name: Analyze with SonarQube Cloud
