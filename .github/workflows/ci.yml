@@ -18,6 +18,8 @@ jobs:
       # 1. Download repository code
       - name: Checkout source code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       # 2. Install Java 8
       - name: Set up JDK 8
@@ -38,10 +40,96 @@ jobs:
       - name: Verify code coverage
         run: ./gradlew jacocoTestCoverageVerification
 
-      # 6. Upload JaCoCo report
+      - name: Check Snyk configuration
+        id: snyk-configuration
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          if [ -z "$SNYK_TOKEN" ]; then
+            echo "::warning::SNYK_TOKEN is not configured; Snyk scans will be skipped."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Snyk CLI
+        if: steps.snyk-configuration.outputs.ready == 'true'
+        uses: snyk/actions/setup@master
+
+      - name: Scan Gradle dependencies with Snyk
+        if: steps.snyk-configuration.outputs.ready == 'true'
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          if snyk test --all-projects --sarif-file-output=snyk.sarif; then
+            echo "Snyk found no dependency vulnerabilities."
+          else
+            status=$?
+            if [ "$status" -eq 1 ]; then
+              echo "::warning::Snyk found dependency vulnerabilities. Review the scan output and snyk.sarif."
+            else
+              exit "$status"
+            fi
+          fi
+
+      - name: Scan source code with Snyk Code
+        if: steps.snyk-configuration.outputs.ready == 'true' && vars.SNYK_CODE_ENABLED == 'true'
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          if snyk code test --sarif-file-output=snyk-code.sarif; then
+            echo "Snyk Code found no code issues."
+          else
+            status=$?
+            if [ "$status" -eq 1 ]; then
+              echo "::warning::Snyk Code found issues. Review the scan output and snyk-code.sarif."
+            else
+              exit "$status"
+            fi
+          fi
+
+      - name: Check SonarQube Cloud configuration
+        id: sonar-configuration
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ] || [ -z "$SONAR_ORGANIZATION" ] || [ -z "$SONAR_PROJECT_KEY" ]; then
+            echo "::warning::Configure SONAR_TOKEN and the SONAR_ORGANIZATION and SONAR_PROJECT_KEY repository variables; SonarQube Cloud analysis will be skipped."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Analyze with SonarQube Cloud
+        if: steps.sonar-configuration.outputs.ready == 'true'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+          SONAR_QUALITY_GATE_WAIT: ${{ vars.SONAR_QUALITY_GATE_WAIT }}
+        run: |
+          ./gradlew sonarqube \
+            "-Dsonar.host.url=https://sonarcloud.io" \
+            "-Dsonar.organization=$SONAR_ORGANIZATION" \
+            "-Dsonar.projectKey=$SONAR_PROJECT_KEY" \
+            "-Dsonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml" \
+            "-Dsonar.qualitygate.wait=${SONAR_QUALITY_GATE_WAIT:-false}"
+
       - name: Upload JaCoCo report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: jacoco-coverage-report
           path: build/reports/jacoco/test/
+
+      - name: Upload Snyk reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snyk-scan-reports
+          path: |
+            snyk.sarif
+            snyk-code.sarif
+          if-no-files-found: ignore
